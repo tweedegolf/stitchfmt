@@ -1,0 +1,18 @@
+[package]
+name = "stitchfmt"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.88"
+description = "A formatter, checker and syntax highlighter for Askama HTML templates"
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/tweedegolf/stitchfmt"
+readme = "README.md"
+exclude = ["/.github/"]
+keywords = ["askama", "html", "formatter", "templates", "highlighting"]
+categories = ["command-line-utilities", "development-tools", "template-engine"]
+
+[dependencies]
+askama_parser = "0.16.1"
+quick-xml = "0.41"
+toml = { version = "1", default-features = false, features = ["std", "parse", "serde"] }
+winnow = "1"

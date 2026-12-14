@@ -1,0 +1,34 @@
+{
+  "name": "stitchfmt",
+  "publisher": "local",
+  "displayName": "Stitchfmt",
+  "description": "Format Askama HTML templates and highlight template tokens with stitchfmt.",
+  "version": "0.1.0",
+  "license": "MIT OR Apache-2.0",
+  "repository": "https://github.com/tweedegolf/stitchfmt",
+  "engines": { "vscode": "^1.85.0" },
+  "categories": ["Formatters", "Programming Languages"],
+  "main": "./extension.js",
+  "activationEvents": ["onLanguage:askama"],
+  "contributes": {
+    "languages": [
+      { "id": "askama", "aliases": ["Askama HTML", "askama"], "extensions": [".askama", ".askama.html"] }
+    ],
+    "grammars": [
+      { "language": "askama", "scopeName": "text.html.askama", "path": "./askama.tmLanguage.json" }
+    ],
+    "configuration": {
+      "title": "Stitchfmt",
+      "properties": {
+        "stitchfmt.executable": {
+          "type": "string",
+          "scope": "machine",
+          "default": "stitchfmt",
+          "description": "Path to the stitchfmt executable."
+        }
+      }
+    },
+    "configurationDefaults": { "[askama]": { "editor.semanticHighlighting.enabled": true } }
+  },
+  "scripts": { "test": "node --test test/adapter.test.js", "test:host": "sh test/run.sh" }
+}

@@ -1,0 +1,4 @@
+{
+  "scopeName": "text.html.askama",
+  "patterns": [{ "include": "text.html.basic" }]
+}
