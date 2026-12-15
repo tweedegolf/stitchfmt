@@ -172,7 +172,11 @@ impl<'s> Projection<'s> {
         let mut starts = Vec::new();
         for attr in node.html_attributes().with_checks(false) {
             let attr = attr.map_err(|e| Error::new(range.start, format!("HTML attribute: {e}")))?;
-            let offset = attr.key.as_ref().offset_from(&self.masked.as_slice());
+            let offset = attr
+                .key
+                .as_ref()
+                .as_bytes()
+                .offset_from(&self.masked.as_slice());
             if !range.contains(&offset)
                 || offset == range.start
                 || !self.src.is_char_boundary(offset)
@@ -189,8 +193,9 @@ impl<'s> Projection<'s> {
     /// slash included, even when it is the entire value of a root URL.
     fn empty(&self, node: &BytesStart<'_>, range: Range<usize>) -> Result<Element, Error> {
         let content = &self.masked[range.start + 1..range.end - 1];
-        if node.contains(&b'=')
+        if node.contains('=')
             && node
+                .as_bytes()
                 .last()
                 .is_some_and(|b| !b.is_ascii_whitespace() && !matches!(b, b'"' | b'\''))
         {
@@ -198,7 +203,7 @@ impl<'s> Projection<'s> {
                 std::str::from_utf8(content).map_err(|e| Error::new(range.start, e.to_string()))?;
             let full = BytesStart::from_content(text, node.name().as_ref().len());
             if let Some(Ok(attr)) = full.html_attributes().with_checks(false).last()
-                && attr.value.ends_with(b"/")
+                && attr.value.ends_with('/')
             {
                 return self.opening(&full, range, false);
             }
@@ -213,7 +218,7 @@ impl<'s> Projection<'s> {
         range: Range<usize>,
         self_closing: bool,
     ) -> Result<Element, Error> {
-        let name = String::from_utf8_lossy(node.name().as_ref()).to_ascii_lowercase();
+        let name = node.name().as_ref().to_ascii_lowercase();
         let shape = if self_closing || VOID.contains(&name.as_str()) {
             Shape::Empty
         } else if SENSITIVE.contains(&name.as_str()) {
@@ -256,9 +261,7 @@ impl<'s> Projection<'s> {
         let skip = self.body_length(open)?;
         reader.stream().consume(skip);
         match reader.read_event() {
-            Ok(Event::End(e)) if e.name().as_ref().eq_ignore_ascii_case(open.name.as_bytes()) => {
-                Ok(())
-            }
+            Ok(Event::End(e)) if e.name().as_ref().eq_ignore_ascii_case(&open.name) => Ok(()),
             _ => Err(Error::new(open.range.end + skip, "invalid closing tag")),
         }
     }
@@ -274,7 +277,7 @@ impl<'s> Projection<'s> {
                 .map_err(|e| Error::new(start, format!("HTML: {e}")))?
             {
                 Event::Start(node) => {
-                    let name = String::from_utf8_lossy(node.name().as_ref()).to_ascii_lowercase();
+                    let name = node.name().as_ref().to_ascii_lowercase();
                     if name == "pre" {
                         depth += 1;
                     } else if SENSITIVE.contains(&name.as_str()) {
@@ -282,7 +285,7 @@ impl<'s> Projection<'s> {
                         self.consume_raw(reader, &Element::new(range, Shape::Sensitive, name))?;
                     }
                 }
-                Event::End(node) if node.name().as_ref().eq_ignore_ascii_case(b"pre") => depth -= 1,
+                Event::End(node) if node.name().as_ref().eq_ignore_ascii_case("pre") => depth -= 1,
                 Event::Eof => {
                     return Err(Error::new(open.range.start, "missing closing tag for pre"));
                 }
@@ -328,7 +331,7 @@ pub(crate) fn elements(src: &str, tags: &[Tag<'_>]) -> Result<Vec<Element>, Erro
             Event::End(node) => Element::new(
                 range,
                 Shape::Close,
-                String::from_utf8_lossy(node.name().as_ref()).to_ascii_lowercase(),
+                node.name().as_ref().to_ascii_lowercase(),
             ),
             _ => Element::new(range, Shape::Protected, String::new()),
         };

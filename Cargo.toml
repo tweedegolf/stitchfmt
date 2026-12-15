@@ -13,6 +13,6 @@ categories = ["command-line-utilities", "development-tools", "template-engine"]
 
 [dependencies]
 askama_parser = "0.16.1"
-quick-xml = "0.41"
+quick-xml = "0.42"
 toml = { version = "1", default-features = false, features = ["std", "parse", "serde"] }
 winnow = "1"
