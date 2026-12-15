@@ -1,6 +1,6 @@
 //! Askama spacing rules and syntax tree preservation.
 use crate::{
-    AskamaTagLayout, Error, FilterSpacing, FormatOptions,
+    AskamaTagLayout, Error, FilterSpacing, FormatOptions, NamedArgumentSpacing,
     html::{Shape, contains_tag, elements},
     parse,
     tags::{Kind, Tag, tags},
@@ -67,11 +67,20 @@ fn separator(gap: &str, space: bool, layout: AskamaTagLayout) -> &str {
 
 /// Write only the interior of a tag, tracking unary operators across gaps.
 fn write_tokens(out: &mut String, src: &str, tag: &Tag<'_>, options: &FormatOptions) {
+    let compact = options.named_argument_spacing == NamedArgumentSpacing::Compact;
     let mut prev = "";
     let mut prev_prefix = false;
+    let mut depth = 0usize;
     let mut pos = tag.open_end;
     for token in &tag.tokens {
-        let space = needs_space(prev, token.text, prev_prefix, options.filter_spacing);
+        // Inside parentheses a bare `=` is always a macro default or named argument.
+        let named = compact && depth > 0 && (prev == "=" || token.text == "=");
+        let space = !named && needs_space(prev, token.text, prev_prefix, options.filter_spacing);
+        match token.text {
+            "(" => depth += 1,
+            ")" => depth = depth.saturating_sub(1),
+            _ => {}
+        }
         out.push_str(separator(
             &src[pos..token.range.start],
             space,
@@ -188,6 +197,39 @@ mod tests {
         };
         let result = format_tags("{{a||b|upper|trim}}", &options, false).unwrap();
         assert_eq!(result, "{{ a || b | upper | trim }}");
+    }
+
+    /// Compact named arguments leave assignments and comparisons spaced.
+    #[test]
+    fn named_argument_spacing_is_local() {
+        let options = FormatOptions {
+            named_argument_spacing: NamedArgumentSpacing::Compact,
+            ..Default::default()
+        };
+        for (src, spaced, compact) in [
+            (
+                "{% macro m(a, b = 1) %}{% endmacro %}",
+                "{% macro m(a, b = 1) %}{% endmacro %}",
+                "{% macro m(a, b=1) %}{% endmacro %}",
+            ),
+            (
+                "{% let x=f(a = -1, b=(c==d), e = g(h = !i)) %}",
+                "{% let x = f(a = -1, b = (c == d), e = g(h = !i)) %}",
+                "{% let x = f(a=-1, b=(c == d), e=g(h=!i)) %}",
+            ),
+            (
+                "{% let (a, b)=(c, d) %}",
+                "{% let (a, b) = (c, d) %}",
+                "{% let (a, b) = (c, d) %}",
+            ),
+            ("{{ x|f(a = 1) }}", "{{ x|f(a = 1) }}", "{{ x|f(a=1) }}"),
+        ] {
+            assert_eq!(
+                format_tags(src, &FormatOptions::default(), false).unwrap(),
+                spaced
+            );
+            assert_eq!(format_tags(src, &options, false).unwrap(), compact);
+        }
     }
 
     /// Preserve mode keeps multiline gaps including the gap at the closing delimiter.

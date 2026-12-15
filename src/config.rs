@@ -50,6 +50,15 @@ pub enum FilterSpacing {
     Spaced,
 }
 
+/// Whitespace around `=` in macro defaults and named arguments.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum NamedArgumentSpacing {
+    /// Omit spaces around `=` inside parentheses.
+    Compact,
+    /// Add a space on each side, like an assignment.
+    Spaced,
+}
+
 /// Complete settings, resolved independently of filesystem discovery.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FormatOptions {
@@ -69,6 +78,8 @@ pub struct FormatOptions {
     pub askama_tag_layout: AskamaTagLayout,
     /// Whitespace around filter pipes.
     pub filter_spacing: FilterSpacing,
+    /// Whitespace around `=` in macro defaults and named arguments.
+    pub named_argument_spacing: NamedArgumentSpacing,
 }
 
 impl Default for FormatOptions {
@@ -83,6 +94,7 @@ impl Default for FormatOptions {
             attribute_quotes: AttributeQuotes::AvoidEscapes,
             askama_tag_layout: AskamaTagLayout::SingleLine,
             filter_spacing: FilterSpacing::Compact,
+            named_argument_spacing: NamedArgumentSpacing::Spaced,
         }
     }
 }
@@ -135,6 +147,11 @@ const SPACING: &[(&str, FilterSpacing)] = &[
     ("compact", FilterSpacing::Compact),
     ("spaced", FilterSpacing::Spaced),
 ];
+/// Spacing choices for `=` in macro defaults and named arguments.
+const ARGUMENT_SPACING: &[(&str, NamedArgumentSpacing)] = &[
+    ("compact", NamedArgumentSpacing::Compact),
+    ("spaced", NamedArgumentSpacing::Spaced),
+];
 
 impl FromStr for FormatOptions {
     type Err = String;
@@ -167,6 +184,9 @@ impl FormatOptions {
             "attribute_quotes" => self.attribute_quotes = choice(key, value, QUOTES)?,
             "askama_tag_layout" => self.askama_tag_layout = choice(key, value, TAG_LAYOUTS)?,
             "filter_spacing" => self.filter_spacing = choice(key, value, SPACING)?,
+            "named_argument_spacing" => {
+                self.named_argument_spacing = choice(key, value, ARGUMENT_SPACING)?
+            }
             _ => return Err(format!("unknown setting {key:?}")),
         }
         Ok(())
@@ -204,6 +224,7 @@ mod tests {
                 attribute_quotes: AttributeQuotes::AvoidEscapes,
                 askama_tag_layout: AskamaTagLayout::SingleLine,
                 filter_spacing: FilterSpacing::Compact,
+                named_argument_spacing: NamedArgumentSpacing::Spaced,
             }
         );
     }
@@ -223,7 +244,7 @@ mod tests {
         );
     }
 
-    /// All eight settings can be changed together.
+    /// All nine settings can be changed together.
     #[test]
     fn all_settings() {
         let text = r#"
@@ -235,6 +256,7 @@ mod tests {
             attribute_quotes = "preserve"
             askama_tag_layout = "preserve"
             filter_spacing = "spaced"
+            named_argument_spacing = "compact"
         "#;
         assert_eq!(
             text.parse::<FormatOptions>().unwrap(),
@@ -247,6 +269,7 @@ mod tests {
                 attribute_quotes: AttributeQuotes::Preserve,
                 askama_tag_layout: AskamaTagLayout::Preserve,
                 filter_spacing: FilterSpacing::Spaced,
+                named_argument_spacing: NamedArgumentSpacing::Compact,
             }
         );
     }
@@ -262,6 +285,7 @@ mod tests {
             "closing_bracket_same_line=1",
             "attribute_layout='bad'",
             "filter_spacing=1",
+            "named_argument_spacing='bad'",
             "typo=true",
         ] {
             let key = text.split_once('=').unwrap().0;

@@ -16,6 +16,7 @@ Set any of these keys in `stitchfmt.toml`. Omitted keys use their defaults. Stri
 | `attribute_quotes` | `"avoid-escapes"` | `"avoid-escapes"` prefers double quotes and uses single quotes when that avoids escaping embedded double quotes. `"preserve"` keeps the original quotes. |
 | `askama_tag_layout` | `"single-line"` | `"single-line"` joins line breaks between Askama tokens. `"preserve"` keeps existing multiline gaps. Both leave quoted literals intact. |
 | `filter_spacing` | `"compact"` | `"compact"` omits spaces around filter pipes. `"spaced"` inserts one space on each side. |
+| `named_argument_spacing` | `"spaced"` | `"spaced"` puts one space on each side of `=` in macro defaults and named arguments, as in `f(a = 1)`. `"compact"` omits them, as in `f(a=1)`. Assignments such as `{% let x = 1 %}` always keep their spaces. |
 
 When an inline tag starts beyond the print width, wrapped attributes use the nesting level for indentation. Generated indentation is capped at 1,024 spaces to bound output growth on deeply nested input.
 
